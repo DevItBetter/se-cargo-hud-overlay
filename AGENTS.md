@@ -17,9 +17,10 @@ se-cargo-hud-overlay/
 ├─ CargoHudOverlay.sln
 ├─ CargoHudOverlay.xml         Pulsar plugin descriptor (Id + Commit pin)
 ├─ ClientPlugin/
-│  ├─ ClientPlugin.csproj      net48 + net10.0, no publicizer, no Harmony
+│  ├─ ClientPlugin.csproj      net48 + net10.0, no publicizer, Lib.Harmony
 │  ├─ Plugin.cs                IPlugin boilerplate, opens the settings dialog
 │  ├─ Config.cs                [Checkbox] / [Slider] / [Color] / [Button] settings
+│  ├─ HudDrawPatch.cs          Harmony postfix, draws the overlay after the HUD
 │  ├─ CargoHudSessionComponent.cs  [MySessionComponentDescriptor] session component
 │  ├─ Cargo/
 │  │  ├─ CargoSummary.cs
@@ -34,12 +35,16 @@ se-cargo-hud-overlay/
 
 ## How it renders
 
-The plugin has no Harmony patches and no publicizer. Rendering is done by a
-`[MySessionComponentDescriptor]` session component that the game auto-registers
+The plugin has one Harmony patch and no publicizer. A
+`[MySessionComponentDescriptor]` session component, which the game auto-registers
 from every loaded plugin assembly (`MySession.RegisterComponentsFromAssembly`,
-`MySession.cs:1533`, with `modAssembly:true`). The session component's `Draw()`
-runs every frame via `MySession.DrawSync()` and emits `MyGuiManager.DrawString`
-calls (same pattern as the published PCUDisplay plugin).
+`MySession.cs:1533`, with `modAssembly:true`), keeps the cargo summary up to date.
+`HudDrawPatch` is a postfix on `MyGuiScreenHudSpace.Draw` that calls the component
+right after the HUD, which emits the `MyGuiManager.DrawString` calls.
+
+Do not draw from the component's own `Draw()`: for plugin components the game runs
+it through `MySession.DrawAsync()` on a worker thread, alongside the HUD, so the
+HUD's panels can land on top of the overlay and make it flicker.
 
 ## Refresh strategy
 
@@ -73,7 +78,7 @@ The game must be closed for the deploy to succeed.
 | Purpose | API |
 |---|---|
 | Register per-session component | `[MySessionComponentDescriptor]` |
-| Per-frame draw | `MySessionComponentBase.Draw()` |
+| Per-frame draw | Harmony postfix on `MyGuiScreenHudSpace.Draw` |
 | Active grid | `MySession.ControlledEntity.Entity as MyCubeBlock.CubeGrid` |
 | HUD visibility gates | `MyHud.MinimalHud`, `MyHud.CutsceneHud` |
 | Inventory enumeration | `MyCubeGrid.GetFatBlocks()` -> `MyInventoryBase.GetItems()` |

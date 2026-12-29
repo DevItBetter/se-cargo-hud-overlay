@@ -1,6 +1,7 @@
 using System.Reflection;
 using ClientPlugin.Settings;
 using ClientPlugin.Settings.Layouts;
+using HarmonyLib;
 using Sandbox.Graphics.GUI;
 using VRage.Plugins;
 
@@ -21,6 +22,7 @@ public class Plugin : IPlugin
     {
         Instance = this;
         settingsGenerator = new SettingsGenerator();
+        HudDrawPatch.Apply(new Harmony(Name));
     }
 
     public void Dispose() => Instance = null;

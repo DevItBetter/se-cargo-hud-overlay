@@ -67,6 +67,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Reference Include="DirectShowLib, Version=2.1.0.1599, Culture=neutral, PublicKeyToken=null">
       <HintPath>$(Bin64Dir)DirectShowLib.dll</HintPath>
       <Private>False</Private>
@@ -262,11 +266,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- No Harmony needed: the plugin uses a [MySessionComponentDescriptor] session
-         component which the game auto-registers from every loaded plugin assembly
-         (MySession.RegisterComponentsFromAssembly at MySession.cs:1533, with
-         modAssembly:true so any descriptor passes the IsRequiredByGame gate).
-         The session component's Draw() runs every frame via MySession.DrawSync(). -->
+    <!-- Harmony only hooks the end of the HUD's Draw, see HudDrawPatch.cs -->
   </ItemGroup>
 
   <Target Name="VerifyProps" BeforeTargets="BeforeBuild">

@@ -15,6 +15,7 @@ namespace ClientPlugin;
 [MySessionComponentDescriptor(MyUpdateOrder.AfterSimulation, Priority = 100)]
 public class CargoHudSessionComponent : MySessionComponentBase
 {
+    private static CargoHudSessionComponent _instance;
     private MyCubeGrid _subscribedGrid;
     private readonly CargoSummary _summary = new CargoSummary();
     private readonly Stopwatch _stopwatch = Stopwatch.StartNew();
@@ -25,6 +26,7 @@ public class CargoHudSessionComponent : MySessionComponentBase
     public override void LoadData()
     {
         base.LoadData();
+        _instance = this;
         if (!_configHooked)
         {
             Config.Current.PropertyChanged += OnConfigChanged;
@@ -34,6 +36,7 @@ public class CargoHudSessionComponent : MySessionComponentBase
 
     protected override void UnloadData()
     {
+        _instance = null;
         UnsubscribeFromGrid();
         if (_configHooked)
         {
@@ -68,7 +71,12 @@ public class CargoHudSessionComponent : MySessionComponentBase
         }
     }
 
-    public override void Draw()
+    // Not the component's own Draw: the game runs that on a worker thread alongside the HUD,
+    // so the HUD's panels landed on top of the overlay on some frames and made it flicker.
+    // HudDrawPatch calls this on the main thread, always right after the HUD.
+    internal static void DrawAfterHud() => _instance?.DrawOverlay();
+
+    private void DrawOverlay()
     {
         if (MySession.Static == null) return;
         if (!Config.Current.Enabled) return;
